@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猜数字小游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            background-color: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .game-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .game-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .game-rules {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.8;
+            text-align: left;
+            margin-top: 15px;
+        }
+
+        .rule-item {
+            margin-bottom: 8px;
+        }
+
+        .game-body {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        #guess-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e5e9f0;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        #guess-input:focus {
+            border-color: #4096ff;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        #guess-btn {
+            background-color: #4096ff;
+            color: white;
+        }
+
+        #restart-btn {
+            background-color: #00b42a;
+            color: white;
+            display: none; /* 初始隐藏重新开始按钮 */
+        }
+
+        .tips {
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+            text-align: center;
+            min-height: 44px;
+            line-height: 1.5;
+        }
+
+        .tips-success {
+            background-color: #f0f9ff;
+            color: #00b42a;
+        }
+
+        .tips-error {
+            background-color: #fff2f0;
+            color: #f53f3f;
+        }
+
+        .tips-warning {
+            background-color: #fffbe6;
+            color: #ff7d00;
+        }
+
+        .count {
+            text-align: center;
+            font-size: 14px;
+            color: #666;
+            margin-top: 10px;
+        }
+
+        /* 历史记录样式优化 */
+        .history {
+            margin-top: 10px;
+            padding: 15px;
+            border-radius: 8px;
+            background-color: #f8f9fa;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history-title {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column; /* 纵向排列 */
+            gap: 8px;
+        }
+
+        .history-item {
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            color: white;
+            display: flex;
+            align-items: center;
+        }
+
+        .history-item-high {
+            background-color: #ff7d00; /* 猜大了-橙色 */
+        }
+
+        .history-item-low {
+            background-color: #4096ff; /* 猜小了-蓝色 */
+        }
+
+        .history-item-correct {
+            background-color: #00b42a; /* 猜对了-绿色 */
+        }
+
+        /* 次数标识样式 */
+        .guess-index {
+            font-weight: bold;
+            margin-right: 8px;
+            min-width: 60px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="game-title">🎮 猜数字小游戏</div>
+            <div class="game-rules">
+                <div class="rule-item">1. 系统会随机生成1-100之间的整数</div>
+                <div class="rule-item">2. 你需要猜出这个数字，系统会提示你猜大了还是猜小了</div>
+                <div class="rule-item">3. 直到猜对为止，最后会显示你的猜测次数</div>
+                <div class="rule-item">4. 会记录你每次猜测的数字及结果（标注次数，倒序显示）</div>
+            </div>
+        </div>
+
+        <div class="game-body">
+            <div class="input-group">
+                <input type="number" id="guess-input" placeholder="请输入1-100之间的数字">
+                <button class="btn" id="guess-btn">提交猜测</button>
+            </div>
+
+            <div class="tips" id="tips"></div>
+
+            <div class="count" id="count">已猜测次数：0</div>
+
+            <!-- 历史记录区域 -->
+            <div class="history" id="history">
+                <div class="history-title">📜 历史猜测记录（最新在前）：</div>
+                <div class="history-list" id="history-list"></div>
+            </div>
+
+            <button class="btn" id="restart-btn">重新开始</button>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let secretNumber; // 随机生成的答案
+        let guessCount = 0; // 猜测次数
+        let isGameOver = false; // 游戏是否结束
+        let guessHistory = []; // 存储历史猜测记录
+
+        // 获取DOM元素
+        const guessInput = document.getElementById('guess-input');
+        const guessBtn = document.getElementById('guess-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const tips = document.getElementById('tips');
+        const count = document.getElementById('count');
+        const historyList = document.getElementById('history-list');
+
+        // 初始化游戏
+        function initGame() {
+            // 生成1-100之间的随机数
+            secretNumber = Math.floor(Math.random() * 100) + 1;
+            // 重置状态
+            guessCount = 0;
+            isGameOver = false;
+            guessHistory = []; // 清空历史记录
+            guessInput.value = '';
+            tips.textContent = '';
+            tips.className = 'tips';
+            count.textContent = `已猜测次数：${guessCount}`;
+            restartBtn.style.display = 'none';
+            guessInput.disabled = false;
+            guessBtn.disabled = false;
+            renderHistory(); // 清空历史记录UI
+        }
+
+        // 渲染历史记录（核心修改：倒序显示）
+        function renderHistory() {
+            // 清空现有记录
+            historyList.innerHTML = '';
+            
+            // 复制数组并倒序遍历（不修改原数组）
+            const reversedHistory = [...guessHistory].reverse();
+            
+            // 遍历倒序后的数组生成DOM元素
+            reversedHistory.forEach((item) => {
+                // 计算次数（原数组中的索引+1）
+                const originalIndex = guessHistory.indexOf(item);
+                const guessNumber = originalIndex + 1;
+                const indexText = `第${guessNumber}次`;
+                
+                const itemEl = document.createElement('div');
+                itemEl.className = `history-item history-item-${item.type}`;
+                
+                // 创建次数标识元素
+                const indexEl = document.createElement('span');
+                indexEl.className = 'guess-index';
+                indexEl.textContent = `${indexText}：`;
+                
+                // 创建结果文本元素
+                const resultEl = document.createElement('span');
+                if (item.type === 'high') {
+                    resultEl.textContent = `${item.number} (猜大了)`;
+                } else if (item.type === 'low') {
+                    resultEl.textContent = `${item.number} (猜小了)`;
+                } else if (item.type === 'correct') {
+                    resultEl.textContent = `${item.number} (猜对了)`;
+                }
+                
+                // 组合元素
+                itemEl.appendChild(indexEl);
+                itemEl.appendChild(resultEl);
+                historyList.appendChild(itemEl);
+            });
+        }
+
+        // 处理猜测逻辑
+        function handleGuess() {
+            // 如果游戏结束，直接返回
+            if (isGameOver) return;
+
+            // 获取用户输入并转换为数字
+            const userGuess = parseInt(guessInput.value);
+
+            // 验证输入
+            if (isNaN(userGuess)) {
+                showTips('❌ 输入错误！请输入有效的整数数字！', 'error');
+                return;
+            }
+
+            // 验证输入范围
+            if (userGuess < 1 || userGuess > 100) {
+                showTips('❌ 请输入1到100之间的数字！', 'error');
+                return;
+            }
+
+            // 猜测次数+1
+            guessCount++;
+            count.textContent = `已猜测次数：${guessCount}`;
+
+            // 判断猜测结果
+            let resultType = '';
+            if (userGuess > secretNumber) {
+                showTips(`🔽 猜大了！再试试更小的数字（已猜${guessCount}次）`, 'warning');
+                resultType = 'high'; // 猜大了
+            } else if (userGuess < secretNumber) {
+                showTips(`🔼 猜小了！再试试更大的数字（已猜${guessCount}次）`, 'warning');
+                resultType = 'low'; // 猜小了
+            } else {
+                // 猜对了，游戏结束
+                showTips(`🎉 恭喜你！猜对了！答案是${secretNumber}，总共猜了${guessCount}次`, 'success');
+                isGameOver = true;
+                resultType = 'correct'; // 猜对了
+                // 显示重新开始按钮，禁用输入和提交按钮
+                restartBtn.style.display = 'block';
+                guessInput.disabled = true;
+                guessBtn.disabled = true;
+            }
+
+            // 记录本次猜测
+            guessHistory.push({
+                number: userGuess,
+                type: resultType
+            });
+            // 更新历史记录UI
+            renderHistory();
+
+            // 清空输入框
+            guessInput.value = '';
+        }
+
+        // 显示提示信息
+        function showTips(message, type) {
+            tips.textContent = message;
+            tips.className = `tips tips-${type}`;
+        }
+
+        // 绑定事件
+        guessBtn.addEventListener('click', handleGuess);
+        restartBtn.addEventListener('click', initGame);
+        // 支持按回车键提交
+        guessInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                handleGuess();
+            }
+        });
+
+        // 页面加载时初始化游戏
+        window.onload = initGame;
+    </script>
+</body>
+</html>
